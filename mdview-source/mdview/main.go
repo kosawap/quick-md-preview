@@ -63,6 +63,7 @@ var instanceSecret string
 type instanceAddress struct {
 	Port   int    `json:"port"`
 	Secret string `json:"secret"`
+	PID    int    `json:"pid"`
 }
 
 type launchMode uint8
@@ -149,7 +150,7 @@ func main() {
 	baseURL = "http://" + ln.Addr().String()
 	if isDesktop {
 		instanceSecret = randHex(16)
-		addr := instanceAddress{Port: ln.Addr().(*net.TCPAddr).Port, Secret: instanceSecret}
+		addr := instanceAddress{Port: ln.Addr().(*net.TCPAddr).Port, Secret: instanceSecret, PID: os.Getpid()}
 		data, _ := json.Marshal(addr)
 		if err := writeStateFile("resident-address.json", data); err != nil {
 			fatal(appText("常駐アプリの接続情報を保存できませんでした: ", "Could not save the connection information: ") + err.Error())
@@ -223,6 +224,7 @@ func activateResident(files []string) bool {
 		req, _ := http.NewRequest(http.MethodPost, base+"/api/activate", bytes.NewReader(payload))
 		req.Header.Set("X-Instance", addr.Secret)
 		req.Header.Set("Content-Type", "application/json")
+		allowForeground(addr.PID)
 		r, err := c.Do(req)
 		if err != nil {
 			continue
@@ -272,7 +274,11 @@ func routes() http.Handler {
 		b = bytes.Replace(b, []byte("__THEME__"), []byte(currentPreferences().Theme), 1)
 		b = bytes.ReplaceAll(b, []byte("__APP_NAME__"), []byte(friendlyName))
 		b = bytes.Replace(b, []byte("__APP_VERSION__"), []byte(html.EscapeString(appVersion)), 1)
-		b = bytes.Replace(b, []byte("__WINDOW_NUMBER__"), []byte(strconv.FormatUint(windowNumber.Add(1), 10)), 1)
+		number, _ := strconv.ParseUint(r.URL.Query().Get("windowNumber"), 10, 64)
+		if number == 0 {
+			number = windowNumber.Add(1)
+		}
+		b = bytes.Replace(b, []byte("__WINDOW_NUMBER__"), []byte(strconv.FormatUint(number, 10)), 1)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(b)
@@ -379,7 +385,6 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 type liveSubscriber struct {
 	events        chan string
 	pickerChanged chan struct{}
-	peek          bool
 }
 
 func handleLive(w http.ResponseWriter, r *http.Request) {
@@ -390,7 +395,7 @@ func handleLive(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
-	sub := &liveSubscriber{make(chan string, 16), make(chan struct{}, 1), r.URL.Query().Get("peek") == "1"}
+	sub := &liveSubscriber{events: make(chan string, 16), pickerChanged: make(chan struct{}, 1)}
 	subsMu.Lock()
 	subs[sub] = struct{}{}
 	subsMu.Unlock()
@@ -411,16 +416,6 @@ func handleLive(w http.ResponseWriter, r *http.Request) {
 		fl.Flush()
 	}
 	sendPickerState()
-	if sub.peek {
-		peekMu.Lock()
-		paths := peekPaths
-		peekMu.Unlock()
-		if len(paths) > 0 {
-			state, _ := json.Marshal(map[string]any{"type": "peek", "paths": paths})
-			fmt.Fprintf(w, "data: %s\n\n", state)
-			fl.Flush()
-		}
-	}
 	tick := time.NewTicker(15 * time.Second)
 	defer tick.Stop()
 	for {
@@ -439,26 +434,16 @@ func handleLive(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func broadcast(v any) { broadcastTo(false, v) }
-
-// broadcastTo sends to every window (peekOnly=false) or only peek windows;
-// it reports whether any window received it.
-func broadcastTo(peekOnly bool, v any) bool {
+func broadcast(v any) {
 	b, _ := json.Marshal(v)
 	subsMu.Lock()
 	defer subsMu.Unlock()
-	sent := false
 	for sub := range subs {
-		if peekOnly && !sub.peek {
-			continue
-		}
 		select {
 		case sub.events <- string(b):
-			sent = true
 		default:
 		}
 	}
-	return sent
 }
 
 func watcher() {

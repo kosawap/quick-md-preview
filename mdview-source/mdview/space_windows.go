@@ -50,6 +50,7 @@ var (
 	pIsIconic       = user32.NewProc("IsIconic")
 	pShowWindow     = user32.NewProc("ShowWindow")
 	pSetFg          = user32.NewProc("SetForegroundWindow")
+	pAllowFg        = user32.NewProc("AllowSetForegroundWindow")
 	pBringTop       = user32.NewProc("BringWindowToTop")
 	pAttachInput    = user32.NewProc("AttachThreadInput")
 	pGetCurThread   = kernel32.NewProc("GetCurrentThreadId")
@@ -238,7 +239,7 @@ func hookProc(code int, wParam uintptr, lParam uintptr) uintptr {
 				logf("peek shortcut on file list desktop=%v hwnd=%x answered=%v in %v paths=%q markdown=%v", desktop, fg, ok, time.Since(t0).Round(time.Millisecond), paths, md)
 				if next, _ := focusedFileList(); md && next == fg {
 					handledKey = k.vk
-					go peekFiles(paths)
+					go openSelectedPreviews(paths)
 					return 1
 				}
 			} else if fg, _, _ := pGetFg.Call(); className(fg) == "CabinetWClass" {
@@ -270,7 +271,7 @@ func removeHook() {
 // ---------- bring the viewer window to the front ----------
 
 var (
-	enumWant  string
+	enumMatch func(string) bool
 	enumFound uintptr
 	enumCB    = syscall.NewCallback(enumProc) // created once: callbacks are never freed
 )
@@ -279,7 +280,7 @@ func enumProc(h, _ uintptr) uintptr {
 	if v, _, _ := pIsVisible.Call(h); v == 0 {
 		return 1
 	}
-	if !isBrowserWindow(h) || !matchesViewerTitle(windowTitle(h), enumWant) {
+	if !isBrowserWindow(h) || !enumMatch(windowTitle(h)) {
 		return 1
 	}
 	enumFound = h
@@ -300,30 +301,28 @@ func windowTitle(h uintptr) string {
 	return syscall.UTF16ToString(buf[:n])
 }
 
-// findViewer must be called with focusMu held.
-func findViewer(name string) uintptr {
-	enumWant, enumFound = name, 0
+var focusMu sync.Mutex
+
+func findMatchingViewer(match func(string) bool) uintptr {
+	focusMu.Lock()
+	defer focusMu.Unlock()
+	enumMatch, enumFound = match, 0
 	pEnumWindows.Call(enumCB, 0)
+	enumMatch = nil
 	return enumFound
 }
 
-var focusMu sync.Mutex
-
-func findTrayViewer() uintptr {
-	focusMu.Lock()
-	defer focusMu.Unlock()
-	return findViewer("")
+func findViewer(title string) uintptr {
+	return findMatchingViewer(func(actual string) bool { return matchesViewerTitle(actual, title) })
 }
 
+func findTrayViewer() uintptr { return findViewer("") }
+
 func viewerExists(title string) bool {
-	focusMu.Lock()
-	defer focusMu.Unlock()
 	return findViewer(title) != 0
 }
 
 func focusWindow(title string) bool {
-	focusMu.Lock()
-	defer focusMu.Unlock()
 	if h := findViewer(title); h != 0 {
 		bringToFront(h)
 		return true
@@ -331,21 +330,48 @@ func focusWindow(title string) bool {
 	return false
 }
 
+func allowForeground(pid int) {
+	if pid > 0 {
+		pAllowFg.Call(uintptr(pid))
+	}
+}
+
+// Chromium may hand the launch off to a browser process that is already running.
+// Wait for the requested viewer's title before trying to activate its window.
+func focusLaunchedViewer(title string, number uint64) {
+	match := func(actual string) bool { return matchesLaunchedViewer(actual, title, number) }
+	for deadline := time.Now().Add(windowStartTimeout); time.Now().Before(deadline); time.Sleep(75 * time.Millisecond) {
+		if pickerActive.Load() {
+			return
+		}
+		if h := findMatchingViewer(match); h != 0 {
+			bringToFront(h)
+			return
+		}
+	}
+}
+
 func bringToFront(h uintptr) {
+	if ic, _, _ := pIsIconic.Call(h); ic != 0 {
+		pShowWindow.Call(h, 9) // SW_RESTORE
+	}
+	if r, _, _ := pSetFg.Call(h); r != 0 {
+		return
+	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	fg, _, _ := pGetFg.Call()
 	fgThread, _, _ := pGetWinThread.Call(fg, 0)
 	me, _, _ := pGetCurThread.Call()
 	if fgThread != 0 && fgThread != me {
-		pAttachInput.Call(me, fgThread, 1)
-		defer pAttachInput.Call(me, fgThread, 0)
-	}
-	if ic, _, _ := pIsIconic.Call(h); ic != 0 {
-		pShowWindow.Call(h, 9) // SW_RESTORE
+		if attached, _, _ := pAttachInput.Call(me, fgThread, 1); attached != 0 {
+			defer pAttachInput.Call(me, fgThread, 0)
+		}
 	}
 	pBringTop.Call(h)
-	pSetFg.Call(h)
+	if r, _, _ := pSetFg.Call(h); r == 0 {
+		logf("Windows declined foreground activation for window %x", h)
+	}
 }
 
 func debugRoutes(func(string, http.HandlerFunc)) {}

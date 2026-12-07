@@ -53,6 +53,7 @@ func replaceStateFile(from, to string) error { return os.Rename(from, to) }
 func updateSpaceHook()                       {}
 func focusWindow(string) bool                { return false }
 func viewerExists(string) bool               { return false }
+func allowForeground(int)                    {}
 
 func activateViewer(files []string) {
 	if len(files) == 0 {
@@ -77,8 +78,11 @@ func dataDir() string {
 // Test-only route (non-Windows builds): simulate a Space press.
 func debugRoutes(api func(string, http.HandlerFunc)) {
 	api("/api/debugpeek", func(w http.ResponseWriter, r *http.Request) {
-		peekFiles(r.URL.Query()["path"])
-		writeJSON(w, 200, map[string]any{"ok": true})
+		targets := openSelectedPreviews(r.URL.Query()["path"])
+		for _, target := range targets {
+			launchWindow(baseURL + target)
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "urls": targets})
 	})
 }
 

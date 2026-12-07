@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -132,14 +133,32 @@ func openWindow(u string) error {
 		openExternal(u)
 		return nil
 	}
+	target, err := url.Parse(u)
+	if err != nil {
+		return err
+	}
+	query := target.Query()
+	var title string
+	if path := query.Get("open"); path != "" {
+		title = fileWindowTitle(path)
+	}
+	number := windowNumber.Add(1)
+	query.Set("windowNumber", strconv.FormatUint(number, 10))
+	target.RawQuery = query.Encode()
 	logf("openWindow %s via %s", u, b)
 	cmd := exec.Command(b,
-		"--app="+u,
+		"--app="+target.String(),
 		"--user-data-dir="+filepath.Join(dataDir(), "browser"),
 		"--no-first-run", "--no-default-browser-check",
 		"--disable-features=Translate,msUndersideButton,msEdgeSidebarV2",
 		"--window-size=1200,860")
-	return cmd.Start()
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	allowForeground(cmd.Process.Pid)
+	cmd.Process.Release()
+	go focusLaunchedViewer(title, number)
+	return nil
 }
 
 func openExternal(u string) {

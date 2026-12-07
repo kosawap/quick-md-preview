@@ -78,18 +78,40 @@ func TestOpeningDocumentKeepsModeAndAnchorIntent(t *testing.T) {
 	}
 }
 
-func TestPreviewTitleWithFilenameStaysDistinct(t *testing.T) {
-	regular := fileWindowTitle(filepath.Join(t.TempDir(), "document.md"))
-	for _, suffix := range []string{peekWindowTitle, peekWindowTitleJA} {
-		peek := strings.TrimSuffix(regular, friendlyName) + "(2/3) - " + suffix
-		for _, title := range []string{suffix, peek} {
-			if !matchesViewerTitle(title, peekWindowTitle) || matchesViewerTitle(title, "") || matchesViewerTitle(title, regular) {
-				t.Fatalf("preview title matched the wrong window: %q", title)
-			}
+func TestSelectedFilesUseNormalPreviewWindows(t *testing.T) {
+	if isDesktop {
+		t.Skip("checking preview URLs without opening native windows")
+	}
+	dir := t.TempDir()
+	files := []string{filepath.Join(dir, "文書.md"), filepath.Join(dir, "other.md")}
+	for _, path := range files {
+		if err := os.WriteFile(path, []byte("# Preview"), 0o600); err != nil {
+			t.Fatal(err)
 		}
 	}
-	if !matchesViewerTitle("● "+regular, regular) || !matchesViewerTitle(regular, "") || matchesViewerTitle(regular, peekWindowTitle) {
-		t.Fatalf("editor title matched the wrong window: %q", regular)
+	targets := openSelectedPreviews(files)
+	if len(targets) != len(files) {
+		t.Fatalf("expected a window for each selection, got %v", targets)
+	}
+	for i, target := range targets {
+		if want := viewerURL(url.Values{"open": {files[i]}, "mode": {"preview"}}); target != want {
+			t.Errorf("preview target = %q, want %q", target, want)
+		}
+	}
+}
+
+func TestLaunchFocusMatchesOnlyRequestedViewer(t *testing.T) {
+	dir := t.TempDir()
+	file := fileWindowTitle(filepath.Join(dir, "document.md"))
+	for _, title := range []string{"● " + file, "Untitled 12 - " + friendlyName, "無題 12 - " + friendlyName, "● document.md (12) - " + friendlyName} {
+		if !matchesLaunchedViewer(title, file, 12) {
+			t.Errorf("could not locate launched window %q", title)
+		}
+	}
+	for _, title := range []string{"Untitled 2 - " + friendlyName, "無題 112 - " + friendlyName, fileWindowTitle(filepath.Join(dir, "other.md")), friendlyName} {
+		if matchesLaunchedViewer(title, file, 12) {
+			t.Errorf("matched an unrelated window %q", title)
+		}
 	}
 }
 

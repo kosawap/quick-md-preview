@@ -403,7 +403,7 @@ func quitTray(window uintptr) {
 	defer quitting.Store(false)
 	broadcast(map[string]string{"type": "quit"})
 	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(50 * time.Millisecond) {
-		if !viewerExists("") && !viewerExists(peekWindowTitle) {
+		if !viewerExists("") {
 			pPost.Call(window, wmClose, 0, 0)
 			return
 		}

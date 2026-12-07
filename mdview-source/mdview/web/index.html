@@ -196,8 +196,6 @@ textarea{flex:1;width:100%;resize:none;border:0;outline:0;background:var(--bg);c
       <button data-command="split"><span data-text="split">分割</span></button>
       <button data-command="preview"><span data-text="preview">プレビュー</span></button>
       <button data-command="toc"><span data-text="toggleContents">目次を開閉</span></button>
-      <button id="peek-prev" data-command="peek-prev" hidden><span data-text="previousFile">前のファイル</span> <kbd>Alt+←</kbd></button>
-      <button id="peek-next" data-command="peek-next" hidden><span data-text="nextFile">次のファイル</span> <kbd>Alt+→</kbd></button>
     </div>
   </details>
   <details>
@@ -361,7 +359,7 @@ const pickerWait=$('#file-picker-wait');
 const client=crypto.randomUUID();
 let localPicking=false,remotePicking=false,nativeDialogs=true;
 pickerWait.addEventListener('cancel',e=>e.preventDefault());
-const sp=new URLSearchParams(location.search),openPaths=sp.getAll('open'),openPath=openPaths[0]||null,isPeek=sp.get('peek')==='1';
+const sp=new URLSearchParams(location.search),openPath=sp.get('open');
 const draftID=sp.get('draft')||sp.get('draftID')||crypto.randomUUID();
 const windowNumber='__WINDOW_NUMBER__';
 // Existing drafts may contain the historical Japanese default name.
@@ -369,41 +367,24 @@ const isUntitled=name=>!name||name==='無題';
 const documentName=name=>isUntitled(name)?t('untitled'):name;
 const scratchTitle=name=>(isUntitled(name)?t('untitled')+' '+windowNumber:name+' ('+windowNumber+')')+' - '+APP_NAME;
 const importID=sp.get('import');
-if(!isPeek&&!openPath&&!sp.has('draftID')&&!sp.has('draft')){
+if(!openPath&&!sp.has('draftID')&&!sp.has('draft')){
   sp.set('draftID',draftID);
   history.replaceState(null,'','?'+sp);
 }
 let currentDoc=null,mode='preview',tocOpen=false;
-let peekPaths=openPaths,peekIndex=0,peekGeneration=0;
 const cur=()=>currentDoc;
 const titlePath=path=>path.replace(/[ ␠\u00a0]/g,c=>c===' '?'\u00a0':c==='␠'?'␠␠':'␠n');
-const fileTitle=(path,suffix=APP_NAME)=>{
+const fileTitle=path=>{
   const cut=Math.max(path.lastIndexOf('/'),path.lastIndexOf('\\'))+1;
-  return titlePath(path.slice(cut))+' — '+titlePath(path.slice(0,cut))+' - '+suffix;
+  return titlePath(path.slice(cut))+' — '+titlePath(path.slice(0,cut))+' - '+APP_NAME;
 };
-const peekTitle=()=>t('peekTitle')+' - '+APP_NAME;
-function renderPeekTitle(){
-  const path=peekPaths[peekIndex];
-  const title=peekPaths.length>1?`(${peekIndex+1}/${peekPaths.length}) - ${peekTitle()}`:peekTitle();
-  document.title=path?fileTitle(path,title):peekTitle();
-}
-const peekModeControls=document.querySelectorAll('[data-m=edit],[data-m=split],[data-command=edit],[data-command=split]');
-if(isPeek){
-  renderPeekTitle();
-  for(const button of document.querySelectorAll('#save,[data-command=save],[data-command=save-as]'))button.disabled=true;
-  for(const button of peekModeControls)button.disabled=true;
-  translatePeekControls();
-}else document.title=openPath?fileTitle(openPath):scratchTitle();
-function translatePeekControls(){
-  for(const button of document.querySelectorAll('#save,[data-command=save],[data-command=save-as]'))button.title=t('peekSave');
-  for(const button of peekModeControls)button.title=t((button.dataset.m||button.dataset.command)==='edit'?'openInEdit':'openInSplit');
-}
+document.title=openPath?fileTitle(openPath):scratchTitle();
 const blobs={};
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)};
 const copy=async(txt,msg)=>{try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast(t('copyFailed'))}};
 function persistScratch(){
   const d=cur();
-  if(isPeek||!d)return;
+  if(!d)return;
   try{
     if(!d.path&&d.dirty){
       localStorage.setItem(DRAFT+draftID,JSON.stringify({name:d.name,text:d.text,enc:d.enc,bom:d.bom,crlf:d.crlf,dirty:true}));
@@ -500,7 +481,7 @@ function render(){
     const b=blobs[base(src)];if(b){im.src=b;return}
     if(doc.path&&src){im.src='/api/asset?'+qs({doc:doc.path,src,t:TOKEN});im.onerror=()=>{const s=document.createElement('span');s.className='noimg';s.textContent=t('imageMissing')+src;im.replaceWith(s)};return}
     const s=document.createElement('span');s.className='noimg';s.textContent=t('image')+(im.alt||base(src)||src);im.replaceWith(s)});
-  md.querySelectorAll('li.task input').forEach((c,i)=>{c.disabled=isPeek;c.dataset.i=i});
+  md.querySelectorAll('li.task input').forEach((c,i)=>{c.disabled=false;c.dataset.i=i});
   const used=new Set(),hs=[...md.querySelectorAll('h1,h2,h3')];
   md.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h=>h.id=slug(h.textContent,used));
   toc.innerHTML=`<h2>${esc(t('contents'))}</h2>`+(hs.length?hs.map(h=>`<a href="#${esc(h.id)}" class="l${h.tagName[1]}" data-id="${esc(h.id)}">${esc(h.textContent)}</a>`).join(''):`<div class="none">${esc(t('noHeadings'))}</div>`);
@@ -520,20 +501,19 @@ function renderStat(){
   stat.innerHTML=details.map(label=>`<span>${esc(label)}</span>`).join('')+(d.path?`<span class="path" title="${esc(t('showInExplorer'))}">${esc(d.path)}</span>`:`<span>${esc(t('unsaved'))}</span>`);
 }
 function renderTitle(){
-  if(isPeek)return;
   const d=cur();
   if(d)document.title=(d.dirty?'● ':'')+(d.path?fileTitle(d.path):scratchTitle(d.name));
 }
 function renderBanner(){
   const d=cur();
-  if(d&&d.diskChanged&&!isPeek){banner.className='banner on';banner.innerHTML=`<span>${esc(t('diskChanged'))}</span><button class="btn" id="bReload">${esc(t('reloadDisk'))}</button><button class="btn" id="bOver">${esc(t('overwriteDisk'))}</button>`;return}
+  if(d&&d.diskChanged){banner.className='banner on';banner.innerHTML=`<span>${esc(t('diskChanged'))}</span><button class="btn" id="bReload">${esc(t('reloadDisk'))}</button><button class="btn" id="bOver">${esc(t('overwriteDisk'))}</button>`;return}
   banner.className='banner';banner.innerHTML='';
 }
 function setDocument(d){
   currentDoc=d;
   d.savedText=d.dirty?null:d.text;
-  ed.disabled=isPeek;
   ed.value=d.text;
+  ed.disabled=false;
   ed.scrollTop=0;
   view.scrollTop=0;
   renderTitle();renderBanner();render();
@@ -546,15 +526,10 @@ function syncToc(){
   if(!toc.hidden)spy();
 }
 function setMode(m){
-  if(isPeek)m='preview';
   mode=m;
   main.dataset.mode=m;
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   syncToc();
-}
-function changeViewMode(next){
-  if(isPeek&&next!=='preview')editPeek(next);
-  else setMode(next);
 }
 function setFs(v){
   fontSize=Math.min(24,Math.max(12,v));
@@ -589,36 +564,6 @@ async function recoverDrafts(){
     if(!drafts.length){toast(t('draftsOpen'));return}
     for(const draft of drafts)await requestWindow({draft,edit:true});
   }catch(e){toast(e.message)}
-}
-
-async function showPeek(index){
-  if(index<0||index>=peekPaths.length)return;
-  peekIndex=index;
-  const generation=++peekGeneration,path=peekPaths[index];
-  const multiple=peekPaths.length>1;
-  $('#peek-prev').hidden=$('#peek-next').hidden=!multiple;
-  $('#peek-prev').disabled=index===0;
-  $('#peek-next').disabled=index===peekPaths.length-1;
-  for(const button of peekModeControls)button.disabled=true;
-  renderPeekTitle();
-  currentDoc=null;
-  render();
-  try{
-    const d=await api('/api/doc?'+qs({path}));
-    if(generation!==peekGeneration)return;
-    setDocument(d);
-    for(const button of peekModeControls)button.disabled=false;
-  }catch(e){if(generation===peekGeneration)md.textContent=e.message}
-}
-
-let promotingPeek=false;
-async function editPeek(nextMode){
-  const d=cur();if(!d?.path||promotingPeek)return;
-  promotingPeek=true;
-  const generation=peekGeneration;
-  try{await requestWindow({path:d.path,mode:nextMode});if(generation===peekGeneration)window.close()}
-  catch(e){toast(e.message)}
-  finally{promotingPeek=false}
 }
 
 async function reloadDoc(d,discardChanges=false){
@@ -665,7 +610,7 @@ const pathKey=path=>navigator.platform.startsWith('Win')?path.replaceAll('\\','/
 const samePath=(a,b)=>!!a&&!!b&&pathKey(a)===pathKey(b);
 
 async function saveDoc({force=false,chooseDestination=false}={}){
-  const d=cur();if(isPeek||!d||d.saving)return;
+  const d=cur();if(!d||d.saving)return;
   if(!d.path&&!chooseDestination){
     toast(t('useSaveAs'));
     return;
@@ -697,11 +642,11 @@ async function saveDoc({force=false,chooseDestination=false}={}){
   }
 }
 
-let rT;ed.addEventListener('input',()=>{const d=cur();if(!d||isPeek)return;d.text=ed.value;updateDirty(d);clearTimeout(rT);rT=setTimeout(()=>{render();persistScratch()},120)});
+let rT;ed.addEventListener('input',()=>{const d=cur();if(!d)return;d.text=ed.value;updateDirty(d);clearTimeout(rT);rT=setTimeout(()=>{render();persistScratch()},120)});
 ed.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.isComposing){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}});
 ed.addEventListener('scroll',()=>{if(mode!=='split')return;const r=ed.scrollTop/Math.max(1,ed.scrollHeight-ed.clientHeight);view.style.scrollBehavior='auto';view.scrollTop=r*(view.scrollHeight-view.clientHeight);view.style.scrollBehavior=''});
 md.addEventListener('change',e=>{
-  const c=e.target.closest('li.task input');if(isPeek||!c)return;
+  const c=e.target.closest('li.task input');if(!c)return;
   let n=-1;const i=+c.dataset.i,d=cur();
   d.text=d.text.replace(/^(\s*(?:[-*+]|\d+[.)])\s+)\[( |x|X)\]/gm,(m,p)=>(++n===i)?p+(c.checked?'[x]':'[ ]'):m);
   ed.value=d.text;updateDirty(d);persistScratch();
@@ -720,7 +665,7 @@ toc.addEventListener('click',e=>{const a=e.target.closest('a[data-id]');if(!a)re
 tocToggle.onclick=()=>{tocOpen=!tocOpen;syncToc()};
 function spy(){const hs=[...md.querySelectorAll('h1,h2,h3')];let c=hs[0];const top=view.getBoundingClientRect().top+40;for(const h of hs){if(h.getBoundingClientRect().top<=top)c=h;else break}toc.querySelectorAll('a').forEach(a=>a.classList.toggle('on',!!c&&a.dataset.id===c.id))}
 view.addEventListener('scroll',spy,{passive:true});
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>changeViewMode(b.dataset.m));
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 const commands={
   new:newWindow,
   open:pickOpen,
@@ -730,23 +675,13 @@ const commands={
   'save-as':()=>saveDoc({chooseDestination:true}),
   print:()=>window.print(),
   'select-all':()=>{
-    if(isPeek){
-      const range=document.createRange();
-      range.selectNodeContents(md);
-      const selection=window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      return;
-    }
     if(mode==='preview')setMode('edit');ed.focus();ed.select();
   },
   'copy-md':()=>$('#cpmd').click(),
   'copy-html':()=>$('#cphtml').click(),
-  edit:()=>changeViewMode('edit'),
-  split:()=>changeViewMode('split'),
-  preview:()=>changeViewMode('preview'),
-  'peek-prev':()=>showPeek(peekIndex-1),
-  'peek-next':()=>showPeek(peekIndex+1),
+  edit:()=>setMode('edit'),
+  split:()=>setMode('split'),
+  preview:()=>setMode('preview'),
   toc:()=>tocToggle.click(),
   settings:showSettings,
   shortcuts:()=>shortcutsDialog.showModal(),
@@ -846,14 +781,9 @@ addEventListener('keydown',e=>{const k=e.ctrlKey||e.metaKey,key=e.key.toLowerCas
     }
     if(k)openMenu.open=false;
   }
-  if(e.key==='Escape'&&isPeek){e.preventDefault();window.close();return}
-  if(isPeek&&e.altKey&&!e.ctrlKey&&!e.shiftKey&&!e.metaKey&&['ArrowLeft','ArrowRight'].includes(e.key)){
-    e.preventDefault();showPeek(peekIndex+(e.key==='ArrowLeft'?-1:1));return;
-  }
   if(shortcutFromEvent(e)===preferences.modeShortcut){
     e.preventDefault();
     if(e.repeat)return;
-    if(isPeek){editPeek('edit');return}
     const wasEditing=document.activeElement===ed;
     setMode(mode==='preview'?'edit':'preview');
     if(mode==='edit')ed.focus({preventScroll:true});
@@ -864,7 +794,7 @@ addEventListener('keydown',e=>{const k=e.ctrlKey||e.metaKey,key=e.key.toLowerCas
   if(k&&key==='s'){e.preventDefault();saveDoc()}
   if(k&&key==='n'){e.preventDefault();if(!e.repeat)newWindow()}
   if(k&&key==='w'){e.preventDefault();window.close()}
-  if(k&&e.key==='\\'){e.preventDefault();const ms=['edit','split','preview'];changeViewMode(ms[(ms.indexOf(mode)+1)%ms.length])}});
+  if(k&&e.key==='\\'){e.preventDefault();const ms=['edit','split','preview'];setMode(ms[(ms.indexOf(mode)+1)%ms.length])}});
 addEventListener('beforeunload',e=>{persistScratch();if(cur()?.dirty||cur()?.saving){e.preventDefault();e.returnValue=''}});
 addEventListener('storage',refreshRecoveryMenu);
 
@@ -872,10 +802,6 @@ addEventListener('storage',refreshRecoveryMenu);
 let pendingMode=sp.get('mode')||(sp.get('edit')==='1'?'edit':''),pendingAnchor=sp.get('anchor');
 function handleLiveMessage(m){
   if(m.type==='file-picker'){remotePicking=m.active;syncPickerLock();return}
-  if(m.type==='peek'&&isPeek&&Array.isArray(m.paths)&&m.paths.length){
-    if(!pickerWait.open){peekPaths=m.paths;showPeek(0)}
-    return;
-  }
   if(m.type==='settings'){applyPreferences(m.settings);return}
   if(m.type==='open-settings'){
     if(document.title===m.title&&document.hasFocus())showSettings();
@@ -886,7 +812,7 @@ function handleLiveMessage(m){
     window.close();return;
   }
   const d=cur();
-  if(m.type==='document-focus'&&!isPeek&&samePath(d?.path||openPath,m.path)){
+  if(m.type==='document-focus'&&samePath(d?.path||openPath,m.path)){
     if(m.mode){pendingMode=m.mode;setMode(m.mode);if(m.mode!=='preview')ed.focus({preventScroll:true})}
     if(d)jumpToAnchor(m.anchor);
     else pendingAnchor=m.anchor||pendingAnchor;
@@ -898,7 +824,7 @@ function handleLiveMessage(m){
 }
 
 function openLiveStream(){
-  const stream=new EventSource('/api/live?'+qs({t:TOKEN,...(isPeek?{peek:'1'}:{})}));
+  const stream=new EventSource('/api/live?'+qs({t:TOKEN}));
   stream.onmessage=event=>{
     let message;
     try{message=JSON.parse(event.data)}catch(e){return}
@@ -908,7 +834,7 @@ function openLiveStream(){
 }
 
 function connectLive(){
-  if(isPeek||!window.SharedWorker)return openLiveStream();
+  if(!window.SharedWorker)return openLiveStream();
   try{
     const worker=new SharedWorker('/live-worker.js','quick-md-live');
     worker.port.onmessage=event=>handleLiveMessage(event.data);
@@ -954,10 +880,7 @@ function applyPreferences(next){
   if(language!==nextLanguage){
     language=nextLanguage;
     translateControls();
-    if(isPeek){
-      translatePeekControls();
-      renderPeekTitle();
-    }else renderTitle();
+    renderTitle();
     if(cur()){
       const scrollTop=view.scrollTop;
       render();
@@ -1053,44 +976,40 @@ async function boot(){
     applyPreferences(next);
     preferencesFields.disabled=false;
   }catch(e){$('#settings-error').textContent=t('settingsFailed')+e.message}
-  if(isPeek){
-    if(!peekGeneration&&peekPaths.length)showPeek(0);
-  }else{
-    try{
-      if(openPath){
-        const d=await api('/api/doc?'+qs({path:openPath,initial:'1'}));
-        setDocument(d);
-        pendingMode=d.intent?.mode||pendingMode;
-        pendingAnchor=d.intent?.anchor||pendingAnchor;
-        jumpToAnchor(pendingAnchor);
-      }else{
-        if(!await claimDraft()){window.close();return}
-        let draft=null;
-        try{draft=JSON.parse(localStorage.getItem(DRAFT+draftID)||'null')}catch(e){}
-        if(draft){
-          setDocument(draft);
-          pendingMode='edit';
-        }else if(importID){
-          const item=await importAccess('readonly',store=>store.get(importID));
-          if(!item)throw Error(t('noImport'));
-          const decoded=await api('/api/decode',{method:'POST',body:item.file,headers:{'Content-Type':'application/octet-stream'}});
-          useImages(item.images);
-          setDocument({...decoded,name:item.file.name,dirty:true});
-          persistScratch();
-          await importAccess('readwrite',store=>store.delete(importID));
-        }else setDocument({name:'',text:''});
-      }
-    }catch(e){
-      if(!cur()){
-        if(openPath&&!await claimDraft()){window.close();return}
-        setDocument({name:'',text:''});
-        history.replaceState(null,'','?'+qs({draftID}));
-      }
-      toast(e.message);
+  try{
+    if(openPath){
+      const d=await api('/api/doc?'+qs({path:openPath,initial:'1'}));
+      setDocument(d);
+      pendingMode=d.intent?.mode||pendingMode;
+      pendingAnchor=d.intent?.anchor||pendingAnchor;
+      jumpToAnchor(pendingAnchor);
+    }else{
+      if(!await claimDraft()){window.close();return}
+      let draft=null;
+      try{draft=JSON.parse(localStorage.getItem(DRAFT+draftID)||'null')}catch(e){}
+      if(draft){
+        setDocument(draft);
+        pendingMode='edit';
+      }else if(importID){
+        const item=await importAccess('readonly',store=>store.get(importID));
+        if(!item)throw Error(t('noImport'));
+        const decoded=await api('/api/decode',{method:'POST',body:item.file,headers:{'Content-Type':'application/octet-stream'}});
+        useImages(item.images);
+        setDocument({...decoded,name:item.file.name,dirty:true});
+        persistScratch();
+        await importAccess('readwrite',store=>store.delete(importID));
+      }else setDocument({name:'',text:''});
     }
-    setMode(['edit','split','preview'].includes(pendingMode)?pendingMode:preferences.openMode);
-    if(pendingMode==='split'||mode==='edit')ed.focus({preventScroll:true});
+  }catch(e){
+    if(!cur()){
+      if(openPath&&!await claimDraft()){window.close();return}
+      setDocument({name:'',text:''});
+      history.replaceState(null,'','?'+qs({draftID}));
+    }
+    toast(e.message);
   }
+  setMode(['edit','split','preview'].includes(pendingMode)?pendingMode:preferences.openMode);
+  if(pendingMode==='split'||mode==='edit')ed.focus({preventScroll:true});
   api('/api/status').then(s=>{
     nativeDialogs=s.desktop;
     if(!s.desktop)return;

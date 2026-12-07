@@ -8,23 +8,18 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
-const (
-	peekWindowTitle    = "Quick Preview - " + friendlyName
-	peekWindowTitleJA  = "クイックプレビュー - " + friendlyName
-	windowStartTimeout = 5 * time.Second
-)
+const windowStartTimeout = 5 * time.Second
 
 var (
 	viewerMu         sync.Mutex
 	openingFiles     = map[string]time.Time{}
 	openingIntents   = map[string]*viewerIntent{}
-	peekMu           sync.Mutex
-	peekPaths        []string
 	transferID       = regexp.MustCompile(`^(?:[0-9a-f-]{36}|legacy-\d+)$`)
 	titlePathEscapes = strings.NewReplacer("␠", "␠␠", "\u00a0", "␠n", " ", "\u00a0")
 )
@@ -54,16 +49,20 @@ func fileWindowTitle(path string) string {
 
 func matchesViewerTitle(title, wanted string) bool {
 	title = strings.TrimPrefix(title, "● ")
-	peek := title == peekWindowTitle || strings.HasSuffix(title, " - "+peekWindowTitle) ||
-		title == peekWindowTitleJA || strings.HasSuffix(title, " - "+peekWindowTitleJA)
-	switch wanted {
-	case "":
-		return !peek && (title == friendlyName || strings.HasSuffix(title, " - "+friendlyName))
-	case peekWindowTitle:
-		return peek
-	default:
-		return strings.EqualFold(title, wanted)
+	if wanted == "" {
+		return title == friendlyName || strings.HasSuffix(title, " - "+friendlyName)
 	}
+	return strings.EqualFold(title, wanted)
+}
+
+func matchesLaunchedViewer(title, documentTitle string, number uint64) bool {
+	if documentTitle != "" && matchesViewerTitle(title, documentTitle) {
+		return true
+	}
+	title = strings.TrimPrefix(title, "● ")
+	n := strconv.FormatUint(number, 10)
+	suffix := " - " + friendlyName
+	return title == "Untitled "+n+suffix || title == "無題 "+n+suffix || strings.HasSuffix(title, " ("+n+")"+suffix)
 }
 
 func viewerURL(query url.Values) string {
@@ -217,20 +216,18 @@ func handleOpenWindow(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"url": target})
 }
 
-func peekFiles(files []string) {
-	if len(files) == 0 || pickerActive.Load() {
-		return
+func openSelectedPreviews(files []string) []string {
+	if pickerActive.Load() {
+		return nil
 	}
-	peekMu.Lock()
-	defer peekMu.Unlock()
-	peekPaths = append([]string(nil), files...)
-	received := broadcastTo(true, map[string]any{"type": "peek", "paths": peekPaths})
-	if isDesktop {
-		query := url.Values{"open": files, "peek": {"1"}}
-		if _, err := openViewerWindow(query, peekWindowTitle); err != nil {
+	var targets []string
+	for _, path := range files {
+		target, err := openDocumentWindow(path, "", "preview")
+		if err != nil {
 			logf("open preview: %v", err)
+		} else if target != "" {
+			targets = append(targets, target)
 		}
-	} else if !received {
-		launchWindow(baseURL + viewerURL(url.Values{"open": files, "peek": {"1"}}))
 	}
+	return targets
 }
