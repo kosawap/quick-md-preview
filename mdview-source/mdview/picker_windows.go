@@ -62,7 +62,7 @@ func pickFile(req pickRequest) (string, error) {
 	// Refuse to lock another window if the user switched away in the meantime.
 	owner, _, _ := pGetFg.Call()
 	title := strings.TrimPrefix(req.WindowTitle, "● ")
-	if owner == 0 || !isBrowserWindow(owner) ||
+	if owner == 0 || !isViewerWindow(owner) ||
 		(title != friendlyName && !strings.HasSuffix(title, " - "+friendlyName)) {
 		return "", errors.New(appText("プレビューを前面にして、もう一度ファイルを選択してください", "Bring Quick MD preview to the foreground, then try selecting the file again."))
 	}

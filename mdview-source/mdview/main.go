@@ -106,6 +106,12 @@ func parseLaunch(args []string, packaged bool) (launchMode, []string) {
 }
 
 func main() {
+	if isDesktop && len(os.Args) == 3 && os.Args[1] == "--viewer" {
+		if err := runViewer(os.Args[2]); err != nil {
+			fatal(appText("ウィンドウを開けませんでした: ", "Could not open the window: ") + err.Error())
+		}
+		return
+	}
 	mode, files := parseLaunch(os.Args[1:], isPackaged())
 	switch mode {
 	case launchRegister:
@@ -311,6 +317,24 @@ func routes() http.Handler {
 	api("/api/decode", handleDecode)
 	api("/api/save", handleSave)
 	api("/api/settings", handleSettings)
+	api("/api/legacy-viewer-storage", func(w http.ResponseWriter, r *http.Request) {
+		if !isDesktop {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		values, err := loadLegacyViewerStorage(dataDir())
+		if err != nil {
+			logf("legacy viewer storage: %v", err)
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, values)
+	})
 	api("/api/asset", handleAsset)
 	api("/api/pick", handlePick(pickFile))
 	api("/api/openext", func(w http.ResponseWriter, r *http.Request) {

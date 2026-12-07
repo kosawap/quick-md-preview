@@ -8,11 +8,11 @@ Quick MD preview is a free Markdown viewer and editor for Windows 11. It stays i
 
 ## Features
 
-- View, edit, or use a split view. Open the table of contents from the toolbar. Markdown tables, syntax highlighting, and Mermaid diagrams are supported.
+- View, edit, or use a split view. Open the table of contents with the panel button to the left of the File menu. Markdown tables, syntax highlighting, and Mermaid diagrams are supported.
 - Open each Markdown file in its own window. Reopening the same file brings its existing window to the front. Press `Ctrl+N` for a new window. A `●` in the title shows unsaved changes.
 - Press `Ctrl+Shift+V` to switch between Edit and Preview. Enable file-selection previews in **File → Settings** to use `Space` on a selected Markdown file. You can change both shortcuts in Settings.
 - Choose a dark, light, or system theme, a startup view, and English, Japanese, or your Windows display language. The defaults are the dark theme and Preview. The app reads and writes UTF-8, CP932, and UTF-16.
-- Press `Ctrl+S` to save the current file, or choose **File → Save As** to select a destination. The **Help** menu lists shortcuts, the version, and the Store link.
+- Open a file from an empty window or from **File → Open** (`Ctrl+O`). Use **Save** or `Ctrl+S` to save the current file or choose a destination for a new document. Use **File → Save As** (`Ctrl+Shift+S`) to choose a different destination. The **Help** menu lists shortcuts, the version, and the Store link.
 
 Starting with version 1.0.8.0, `Space` opens the selected file in a regular app window. You can switch to Edit or Split in the same window.
 
@@ -51,9 +51,9 @@ Markdown を表示・編集する Windows 11 アプリです。起動すると�
 
 Markdown ファイルは1ファイルにつき1ウィンドウで開きます。同じファイルを開き直すと既存のウィンドウが前面に戻ります。Ctrl+N で新規ウィンドウを開き、未保存の変更はタイトルの ● で確認できます。
 
-ツールバーの「目次」で左の目次を開閉できます。ウィンドウを開いたときは閉じています。編集とプレビューの切り替えは初期設定で Ctrl+Shift+V です。デスクトップやエクスプローラーで選択したファイルのプレビューは初期設定で Space です。1.0.8.0 からは Space で通常ウィンドウがプレビュー表示で開き、同じウィンドウ内で編集や分割に切り替えられます。割り当ては「ファイル」→「設定」で変更できます。
+「ファイル」メニューの左にあるボタンで目次を開閉できます。ウィンドウを開いたときは閉じています。編集とプレビューの切り替えは初期設定で Ctrl+Shift+V です。デスクトップやエクスプローラーで選択したファイルのプレビューは初期設定で Space です。1.0.8.0 からは Space で通常ウィンドウがプレビュー表示で開き、同じウィンドウ内で編集や分割に切り替えられます。割り当ては「ファイル」→「設定」で変更できます。
 
-「ファイル」の「上書き保存」または Ctrl+S で、既存のファイルをダイアログなしで保存します。新規文書の保存先は「名前を付けて保存」で選びます。「ヘルプ」からショートカット一覧と、バージョンや Microsoft Store のリンクを確認できます。
+空のウィンドウの「ファイルを開く」か、「ファイル」→「開く」（Ctrl+O）でファイルを選びます。「保存」と Ctrl+S は、既存のファイルをそのまま保存し、新規文書では保存先を開きます。別の名前や場所を指定する場合は「ファイル」→「名前を付けて保存」（Ctrl+Shift+S）を使います。「ヘルプ」からショートカット一覧と、バージョンや Microsoft Store のリンクを確認できます。
 
 ### インストールとビルド
 

@@ -33,6 +33,7 @@ func systemLanguage() string {
 func fatal(msg string)                     { fmt.Fprintln(os.Stderr, msg); os.Exit(1) }
 func notify(msg string)                    { fmt.Println(msg) }
 func openWindow(u string) error            { fmt.Println("OPEN", u); return nil }
+func runViewer(string) error               { return errors.New("Windows only") }
 func openExternal(u string)                { fmt.Println("EXTERNAL", u) }
 func reveal(p string)                      {}
 func pickFile(pickRequest) (string, error) { return "", errPickerUnsupported }

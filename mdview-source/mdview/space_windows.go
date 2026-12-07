@@ -280,15 +280,15 @@ func enumProc(h, _ uintptr) uintptr {
 	if v, _, _ := pIsVisible.Call(h); v == 0 {
 		return 1
 	}
-	if !isBrowserWindow(h) || !enumMatch(windowTitle(h)) {
+	if !isViewerWindow(h) || !enumMatch(windowTitle(h)) {
 		return 1
 	}
 	enumFound = h
 	return 0
 }
 
-func isBrowserWindow(h uintptr) bool {
-	return strings.HasPrefix(className(h), "Chrome_WidgetWin_")
+func isViewerWindow(h uintptr) bool {
+	return className(h) == viewerClassName()
 }
 
 func windowTitle(h uintptr) string {
@@ -336,8 +336,7 @@ func allowForeground(pid int) {
 	}
 }
 
-// Chromium may hand the launch off to a browser process that is already running.
-// Wait for the requested viewer's title before trying to activate its window.
+// Wait for the renderer to publish the requested viewer's title before retrying activation.
 func focusLaunchedViewer(title string, number uint64) {
 	match := func(actual string) bool { return matchesLaunchedViewer(actual, title, number) }
 	for deadline := time.Now().Add(windowStartTimeout); time.Now().Before(deadline); time.Sleep(75 * time.Millisecond) {

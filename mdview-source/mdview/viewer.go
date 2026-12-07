@@ -72,7 +72,7 @@ func viewerURL(query url.Values) string {
 	return "/?" + query.Encode()
 }
 
-// A launch is pending until Chromium creates its window. Keep other requests
+// A launch is pending until the viewer creates its window. Keep other requests
 // for the same document from creating a second window during that interval.
 func rememberOpening(title string) {
 	key := strings.ToLower(title)

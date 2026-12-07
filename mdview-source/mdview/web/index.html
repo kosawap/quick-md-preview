@@ -30,12 +30,18 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.6 "Yu Gothic UI","Meiryo UI","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 ::selection{background:var(--sel)}
 button,select{font:inherit;color:inherit}
-.app-menu{display:flex;gap:2px;padding:3px 12px;background:var(--panel);border-bottom:1px solid var(--line);font-size:13px}
+.app-menu{display:flex;align-items:center;gap:2px;padding:1px 8px;background:var(--panel);color:var(--soft);border-bottom:1px solid var(--line);font-size:13px}
 .app-menu details{position:relative}
-.app-menu summary{list-style:none;padding:3px 10px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.app-menu summary{display:flex;align-items:center;min-height:26px;list-style:none;padding:2px 9px;border-radius:5px;cursor:pointer;white-space:nowrap}
 .app-menu summary::-webkit-details-marker{display:none}
-.app-menu summary:hover,.app-menu details[open] summary{background:var(--pressed)}
-.menu-panel{position:absolute;inset:100% auto auto 0;z-index:6;min-width:216px;padding:4px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;box-shadow:0 8px 24px #0003}
+.app-menu summary:hover,.app-menu details[open] summary,.toc-toggle:enabled:hover,.toc-toggle[aria-expanded=true]{background:var(--pressed);color:var(--ink)}
+.app-menu :is(summary,.toc-toggle):focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.toc-toggle{display:grid;place-items:center;flex:none;width:28px;height:26px;padding:0;border:0;border-radius:5px;background:transparent;cursor:pointer}
+.toc-toggle:disabled{opacity:.45;cursor:default}
+.toc-glyph{position:relative;display:block;width:16px;height:13px;border:1px solid currentColor;border-radius:3px;overflow:hidden}
+.toc-glyph::before{content:'';position:absolute;inset:0 auto 0 0;width:5px;border-right:1px solid currentColor}
+.toc-toggle[aria-expanded=true] .toc-glyph::before{background:currentColor}
+.menu-panel{position:absolute;inset:100% auto auto 0;z-index:6;min-width:216px;padding:4px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:8px;box-shadow:0 8px 24px #0003}
 .menu-panel button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:5px 9px;border:0;border-radius:4px;background:none;text-align:left;white-space:nowrap;cursor:pointer}
 .menu-panel button:hover,.menu-panel button:focus-visible{background:var(--pressed)}
 .menu-panel button:disabled{opacity:.5;cursor:default}
@@ -60,7 +66,7 @@ button,select{font:inherit;color:inherit}
 .sp{flex:1}
 .menu-panel button[hidden]{display:none}
 .btn:disabled,.seg button:disabled,.menu-panel button:disabled{opacity:.45;cursor:default}
-main{--toc-width:min(220px,32%);flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0}
+main{--toc-width:min(220px,32%);position:relative;flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0}
 main[data-mode=preview],main[data-mode=edit]{grid-template-columns:minmax(0,1fr)}
 main[data-mode=split]:has(.toc:not([hidden])){grid-template-columns:var(--toc-width) repeat(2,minmax(0,1fr))}
 main[data-mode=preview]:has(.toc:not([hidden])){grid-template-columns:var(--toc-width) minmax(0,1fr)}
@@ -123,8 +129,11 @@ textarea{flex:1;width:100%;resize:none;border:0;outline:0;background:var(--bg);c
 .hljs-type,.hljs-title.class_{color:var(--type)}
 .hljs-meta,.hljs-tag,.hljs-name{color:var(--soft)}
 .hljs-addition{color:var(--string);background:#a8d99114}.hljs-deletion{color:var(--keyword);background:#ff8f7d14}
-.empty{display:grid;place-items:center;height:100%;padding:24px;text-align:center;color:var(--soft)}
-.empty b{display:block;color:var(--ink);font-size:20px;margin:14px 0 6px}
+.empty{display:none;place-items:center;height:100%;padding:24px}
+main[data-empty] .empty{display:grid}
+main[data-empty] .md{display:none}
+main[data-mode=edit][data-empty] .view{display:block;position:absolute;inset:0;pointer-events:none}
+main[data-mode=edit][data-empty] .empty .btn{pointer-events:auto}
 .drop{position:fixed;inset:0;display:none;place-items:center;background:#0b0c0ecc;z-index:9}
 .drop.on{display:grid}
 .drop div{border:2px dashed var(--blue);border-radius:18px;padding:48px 56px;font-size:18px;color:var(--ink);text-align:center;background:var(--bg)}
@@ -141,6 +150,12 @@ textarea{flex:1;width:100%;resize:none;border:0;outline:0;background:var(--bg);c
 .banner.info{background:var(--info-bg);border-color:var(--info-edge)}
 .settings{width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px);padding:20px 24px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:12px;box-shadow:0 16px 50px #0005}
 .settings::backdrop{background:#0007}
+.save-confirm{width:min(440px,calc(100% - 24px));padding:0;inset:0;margin:auto}
+.save-confirm h2{padding:24px;overflow-wrap:anywhere;font-size:18px}
+.save-confirm-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:16px 24px;background:var(--bg);border-top:1px solid var(--line)}
+.save-confirm-actions .btn{height:auto;min-height:36px;padding:5px 6px;white-space:normal}
+.save-confirm-actions .primary{background:#285e9e;color:#fff;border-color:#3572bd}
+.save-confirm-actions .primary:hover{background:#326eaf}
 .picker-wait{width:auto;text-align:center}
 .picker-wait p{margin:0}
 .settings header{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -166,14 +181,15 @@ textarea{flex:1;width:100%;resize:none;border:0;outline:0;background:var(--bg);c
 </head>
 <body>
 <nav class="app-menu" id="app-menu" aria-label="アプリメニュー" data-aria-label="appMenu">
+  <button type="button" class="toc-toggle" id="toc-toggle" aria-label="目次を開く" title="目次を開く" aria-expanded="false" aria-controls="toc"><span class="toc-glyph" aria-hidden="true"></span></button>
   <details>
     <summary><span data-text="file">ファイル</span></summary>
     <div class="menu-panel">
       <button data-command="new"><span data-text="newWindow">新規ウィンドウ</span> <kbd>Ctrl+N</kbd></button>
       <button data-command="open"><span data-text="open">開く</span> <kbd>Ctrl+O</kbd></button>
       <button data-command="recover" hidden><span data-text="recover">未保存の文書を復元</span></button>
-      <button data-command="save"><span data-text="overwrite">上書き保存</span> <kbd>Ctrl+S</kbd></button>
-      <button data-command="save-as"><span data-text="saveAs">名前を付けて保存</span></button>
+      <button data-command="save"><span data-text="save">保存</span> <kbd>Ctrl+S</kbd></button>
+      <button data-command="save-as"><span data-text="saveAs">名前を付けて保存</span> <kbd>Ctrl+Shift+S</kbd></button>
       <button data-command="print"><span data-text="print">印刷</span> <kbd>Ctrl+P</kbd></button>
       <button data-command="close"><span data-text="close">閉じる</span> <kbd>Ctrl+W</kbd></button>
       <button data-command="settings" aria-haspopup="dialog"><span data-text="settings">設定</span></button>
@@ -206,15 +222,13 @@ textarea{flex:1;width:100%;resize:none;border:0;outline:0;background:var(--bg);c
 </nav>
 <header class="bar">
   <div class="brand"><img src="/favicon.png" width="22" height="22" alt="">__APP_NAME__</div>
-  <button class="btn" id="open" title="ファイルを開く (Ctrl+O)" data-title="openTitle"><span data-text="open">開く</span></button>
-  <button class="btn" id="save" title="保存先を選んで保存（Ctrl+S で上書き保存）" data-title="saveTitle"><span data-text="save">保存</span></button>
+  <button class="btn" id="save" title="保存 (Ctrl+S)" data-title="saveTitle"><span data-text="save">保存</span></button>
   <input type="file" id="file" accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain,image/*" multiple hidden>
   <div class="seg" role="group" aria-label="表示モード" data-aria-label="viewMode">
     <button data-m="edit" aria-pressed="false"><span data-text="edit">編集</span></button>
     <button data-m="split" aria-pressed="false"><span data-text="split">分割</span></button>
     <button data-m="preview" aria-pressed="true"><span data-text="preview">プレビュー</span></button>
   </div>
-  <button class="btn" id="toc-toggle" aria-expanded="false" aria-controls="toc"><span data-text="contents">目次</span></button>
   <div class="sp"></div>
   <div class="fs hide-s"><button class="btn" id="fsm" title="文字を小さく" data-title="smaller" aria-label="文字を小さく" data-aria-label="smaller">A−</button><button class="btn" id="fsp" title="文字を大きく" data-title="larger" aria-label="文字を大きく" data-aria-label="larger">A+</button></div>
   <button class="btn" id="cpmd"><span data-text="copyMDButton">MDをコピー</span></button>
@@ -225,10 +239,21 @@ textarea{flex:1;width:100%;resize:none;border:0;outline:0;background:var(--bg);c
 <main id="main" data-mode="preview">
   <aside class="toc" id="toc" aria-label="目次" data-aria-label="contents" hidden></aside>
   <section class="src"><textarea id="ed" spellcheck="false" aria-label="Markdownソース" data-aria-label="source" disabled></textarea><div class="stat" id="stat"></div></section>
-  <section class="view" id="view"><article class="md" id="md"></article></section>
+  <section class="view" id="view">
+    <div class="empty"><button type="button" class="btn" id="open-empty" title="ファイルを開く (Ctrl+O)" data-title="openTitle"><span data-text="openFile">ファイルを開く</span></button></div>
+    <article class="md" id="md"></article>
+  </section>
 </main>
 <dialog class="settings picker-wait" id="file-picker-wait" aria-labelledby="file-picker-label">
   <p id="file-picker-label" role="status"><span data-text="pickerWait">ファイル選択画面を操作してください</span></p>
+</dialog>
+<dialog class="settings save-confirm" id="save-confirm" aria-labelledby="save-confirm-title">
+  <h2 id="save-confirm-title"></h2>
+  <form class="save-confirm-actions" method="dialog">
+    <button class="btn primary" value="save" autofocus><span data-text="save">保存</span></button>
+    <button class="btn" value="discard"><span data-text="dontSave">保存しない</span></button>
+    <button class="btn" value="cancel"><span data-text="cancel">キャンセル</span></button>
+  </form>
 </dialog>
 <dialog class="settings shortcuts" id="shortcuts-dialog" aria-labelledby="shortcuts-title">
   <header>
@@ -238,7 +263,8 @@ textarea{flex:1;width:100%;resize:none;border:0;outline:0;background:var(--bg);c
   <dl>
     <dt><span data-text="newDoc">新規作成</span></dt><dd><kbd>Ctrl+N</kbd></dd>
     <dt><span data-text="open">開く</span></dt><dd><kbd>Ctrl+O</kbd></dd>
-    <dt><span data-text="overwrite">上書き保存</span></dt><dd><kbd>Ctrl+S</kbd></dd>
+    <dt><span data-text="save">保存</span></dt><dd><kbd>Ctrl+S</kbd></dd>
+    <dt><span data-text="saveAs">名前を付けて保存</span></dt><dd><kbd>Ctrl+Shift+S</kbd></dd>
     <dt><span data-text="toggleMode">編集とプレビューの切り替え</span></dt><dd><kbd id="help-mode-shortcut">Ctrl+Shift+V</kbd></dd>
     <dt><span data-text="cycleMode">編集・分割・プレビューを順に切り替え</span></dt><dd><kbd>Ctrl+\</kbd></dd>
     <dt><span data-text="find">ページ内検索</span></dt><dd><kbd>Ctrl+F</kbd></dd>
@@ -354,8 +380,11 @@ let preferences={space:false,...defaultShortcuts,theme:'dark',openMode:'preview'
 const systemTheme=matchMedia('(prefers-color-scheme: dark)');
 const settingsDialog=$('#settings-dialog'),preferencesFields=$('#preferences');
 const pickerWait=$('#file-picker-wait');
+const saveConfirm=$('#save-confirm');
+const nativeViewer=window.chrome?.webview;
 const client=crypto.randomUUID();
 let localPicking=false,remotePicking=false,nativeDialogs=true;
+let pendingSave=null,closing=false,allowClose=false;
 pickerWait.addEventListener('cancel',e=>e.preventDefault());
 const sp=new URLSearchParams(location.search),openPath=sp.get('open');
 const draftID=sp.get('draft')||sp.get('draftID')||crypto.randomUUID();
@@ -376,7 +405,11 @@ const fileTitle=path=>{
   const cut=Math.max(path.lastIndexOf('/'),path.lastIndexOf('\\'))+1;
   return titlePath(path.slice(cut))+' — '+titlePath(path.slice(0,cut))+' - '+APP_NAME;
 };
-document.title=openPath?fileTitle(openPath):scratchTitle();
+function setWindowTitle(title){
+  document.title=title;
+  nativeViewer?.postMessage(JSON.stringify({action:'title',title:document.title}));
+}
+setWindowTitle(openPath?fileTitle(openPath):scratchTitle());
 const blobs={};
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)};
 const copy=async(txt,msg)=>{try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast(t('copyFailed'))}};
@@ -403,6 +436,24 @@ function migrateScratch(){
     });
     localStorage.removeItem(DKEY);
   }catch(e){}
+}
+
+async function importLegacyViewerStorage(){
+  if(!nativeViewer)return;
+  const importStorage=async()=>{
+    const marker='mddark.webview-imported';
+    try{
+      if(localStorage.getItem(marker))return;
+      const values=await api('/api/legacy-viewer-storage');
+      for(const [key,value] of Object.entries(values||{})){
+        if(localStorage.getItem(key)===null)localStorage.setItem(key,value);
+      }
+      localStorage.setItem(marker,'1');
+      fontSize=Number(JSON.parse(localStorage.getItem(SKEY)||'{}').fs)||16;
+    }catch(e){console.warn('Could not import previous viewer storage',e)}
+  };
+  if(navigator.locks)await navigator.locks.request('mddark.webview-import',importStorage);
+  else await importStorage();
 }
 
 function recoverableDrafts(){
@@ -470,8 +521,9 @@ const isRel=h=>h&&!/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(h);
 
 function render(){
   const doc=cur();
+  syncEmpty(doc);
   if(!doc){md.innerHTML='';toc.innerHTML='';stat.innerHTML='';return}
-  md.innerHTML=DOMPurify.sanitize(marked.parse(doc.text))||`<div class="empty"><div><b>${esc(t('emptyTitle'))}</b>${esc(t('emptyHint'))}</div></div>`;
+  md.innerHTML=DOMPurify.sanitize(marked.parse(doc.text));
   md.querySelectorAll('table').forEach(t=>{const w=document.createElement('div');w.className='tw';t.replaceWith(w);w.appendChild(t)});
   md.querySelectorAll('.pre').forEach(p=>{const b=document.createElement('button');b.className='copy';b.textContent=t('copy');b.onclick=()=>copy(p.querySelector('code').textContent,t('copiedCode'));p.appendChild(b)});
   md.querySelectorAll('img').forEach(im=>{
@@ -500,7 +552,7 @@ function renderStat(){
 }
 function renderTitle(){
   const d=cur();
-  if(d)document.title=(d.dirty?'● ':'')+(d.path?fileTitle(d.path):scratchTitle(d.name));
+  if(d)setWindowTitle((d.dirty?'● ':'')+(d.path?fileTitle(d.path):scratchTitle(d.name)));
 }
 function renderBanner(){
   const d=cur();
@@ -521,6 +573,8 @@ function syncToc(){
   menuToc.disabled=tocToggle.disabled;
   toc.hidden=tocToggle.disabled||!tocOpen;
   tocToggle.setAttribute('aria-expanded',String(!toc.hidden));
+  tocToggle.title=t(toc.hidden?'showContents':'hideContents');
+  tocToggle.setAttribute('aria-label',tocToggle.title);
   if(!toc.hidden)spy();
 }
 function setMode(m){
@@ -534,7 +588,12 @@ function setFs(v){
   md.style.setProperty('--fs',fontSize+'px');
   try{localStorage.setItem(SKEY,JSON.stringify({fs:fontSize}))}catch(e){}
 }
+function syncEmpty(d){
+  main.toggleAttribute('data-empty',!!d&&!d.path&&isUntitled(d.name)&&!d.text);
+}
+
 function updateDirty(d){
+  syncEmpty(d);
   const dirty=d.text!==d.savedText;
   if(Boolean(d.dirty)===dirty)return;
   d.dirty=dirty;
@@ -607,21 +666,23 @@ async function chooseFile({save=false,name='',path=''}={}){
 const pathKey=path=>navigator.platform.startsWith('Win')?path.replaceAll('\\','/').toLowerCase():path;
 const samePath=(a,b)=>!!a&&!!b&&pathKey(a)===pathKey(b);
 
-async function saveDoc({force=false,chooseDestination=false}={}){
-  const d=cur();if(!d||d.saving)return;
-  if(!d.path&&!chooseDestination){
-    toast(t('useSaveAs'));
-    return;
-  }
+function saveDoc(options){
+  if(pendingSave)return pendingSave;
+  pendingSave=writeDocument(options).finally(()=>{pendingSave=null});
+  return pendingSave;
+}
+
+async function writeDocument({force=false,chooseDestination=false}={}){
+  const d=cur();if(!d)return false;
   d.saving=true;
   try{
     let path=d.path,newPath=false;
-    if(chooseDestination){
+    if(chooseDestination||!path){
       try{
         const name=documentName(d.name);
         path=await chooseFile({save:true,name:/\.\w+$/.test(name)?name:name+'.md',path:d.path});
-      }catch(e){toast(t('selectSaveFailed')+e.message);return}
-      if(!path)return;
+      }catch(e){toast(t('selectSaveFailed')+e.message);return false}
+      if(!path)return false;
       newPath=!samePath(path,d.path);
       if(newPath)force=true;
     }
@@ -631,14 +692,59 @@ async function saveDoc({force=false,chooseDestination=false}={}){
     })});
     Object.assign(d,saved,{savedText:text,dirty:d.text!==text,diskChanged:false});
     if(newPath)history.replaceState(null,'','?'+qs({open:d.path}));
+    syncEmpty(d);
     renderTitle();renderBanner();renderStat();persistScratch();toast(t('saved'));
+    return true;
   }catch(e){
     if(e.status===409){d.diskChanged=true;renderBanner()}
     else toast(t('saveFailed')+e.message);
+    return false;
   }finally{
     d.saving=false;
   }
 }
+
+function finishViewerClose(){
+  allowClose=true;
+  if(nativeViewer){
+    document.body.inert=true;
+    nativeViewer.postMessage(JSON.stringify({action:'close'}));
+  }
+  else{
+    window.close();
+    // A regular browser tab can refuse to close itself.
+    setTimeout(()=>{allowClose=false;persistScratch()},0);
+  }
+}
+
+async function requestViewerClose(){
+  if(closing||allowClose||pickerWait.open)return;
+  closing=true;
+  try{
+    if(pendingSave&&!(await pendingSave))return;
+    const d=cur();
+    if(d?.dirty){
+      $('#save-confirm-title').textContent=t('saveChanges',{name:documentName(d.name)});
+      saveConfirm.returnValue='cancel';
+      const answer=new Promise(resolve=>saveConfirm.addEventListener('close',()=>resolve(saveConfirm.returnValue),{once:true}));
+      saveConfirm.showModal();
+      const choice=await answer;
+      if(choice==='save'){
+        if(!(await saveDoc())||d.dirty)return;
+      }else if(choice==='discard'){
+        clearTimeout(rT);
+        // Discard the new-document recovery copy as well as the visible edits.
+        try{localStorage.removeItem(DRAFT+draftID)}catch(e){}
+      }else return;
+    }
+    finishViewerClose();
+  }finally{
+    closing=false;
+  }
+}
+
+window.requestViewerClose=requestViewerClose;
+nativeViewer?.postMessage(JSON.stringify({action:'ready'}));
 
 let rT;ed.addEventListener('input',()=>{const d=cur();if(!d)return;d.text=ed.value;updateDirty(d);clearTimeout(rT);rT=setTimeout(()=>{render();persistScratch()},120)});
 ed.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.isComposing){e.preventDefault();ed.setRangeText('  ',ed.selectionStart,ed.selectionEnd,'end');ed.dispatchEvent(new Event('input'))}});
@@ -661,6 +767,7 @@ stat.addEventListener('click',e=>{if(e.target.closest('.path'))api('/api/reveal?
 banner.addEventListener('click',e=>{if(e.target.id==='bReload')reloadDoc(cur(),true);if(e.target.id==='bOver')saveDoc({force:true})});
 toc.addEventListener('click',e=>{const a=e.target.closest('a[data-id]');if(!a)return;e.preventDefault();document.getElementById(a.dataset.id)?.scrollIntoView({block:'start'})});
 tocToggle.onclick=()=>{tocOpen=!tocOpen;syncToc()};
+syncToc();
 function spy(){const hs=[...md.querySelectorAll('h1,h2,h3')];let c=hs[0];const top=view.getBoundingClientRect().top+40;for(const h of hs){if(h.getBoundingClientRect().top<=top)c=h;else break}toc.querySelectorAll('a').forEach(a=>a.classList.toggle('on',!!c&&a.dataset.id===c.id))}
 view.addEventListener('scroll',spy,{passive:true});
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
@@ -668,7 +775,7 @@ const commands={
   new:newWindow,
   open:pickOpen,
   recover:recoverDrafts,
-  close:()=>window.close(),
+  close:requestViewerClose,
   save:saveDoc,
   'save-as':()=>saveDoc({chooseDestination:true}),
   print:()=>window.print(),
@@ -704,7 +811,7 @@ document.addEventListener('click',e=>{
 $('#fsm').onclick=()=>setFs(fontSize-1);$('#fsp').onclick=()=>setFs(fontSize+1);
 $('#cpmd').onclick=()=>copy(cur()?.text||'',t('copiedMarkdown'));
 $('#cphtml').onclick=()=>copy(DOMPurify.sanitize(marked.parse(cur()?.text||'')),t('copiedHTML'));
-$('#save').onclick=()=>saveDoc({chooseDestination:nativeDialogs});
+$('#save').onclick=()=>saveDoc();
 for(const link of aboutDialog.querySelectorAll('a'))link.onclick=e=>{
   e.preventDefault();
   api('/api/openext?'+qs({url:e.currentTarget.href})).catch(()=>toast(t('linkFailed')));
@@ -756,15 +863,17 @@ async function pickOpen(){
   try{const path=await chooseFile();if(path)await requestWindow({path})}
   catch(e){if(e.status===501)$('#file').click();else toast(e.message)}
 }
-$('#open').onclick=pickOpen;
+$('#open-empty').onclick=pickOpen;
 $('#file').onchange=e=>{openFiles(e.target.files);e.target.value=''};
 let dc=0;const drop=$('#drop');
-addEventListener('dragenter',e=>{if(![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(pickerWait.open)return;dc++;drop.classList.add('on')});
+addEventListener('dragenter',e=>{if(![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(pickerWait.open||closing)return;dc++;drop.classList.add('on')});
 addEventListener('dragleave',()=>{if(--dc<=0){dc=0;drop.classList.remove('on')}});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();dc=0;drop.classList.remove('on');if(!pickerWait.open&&e.dataTransfer.files.length)openFiles(e.dataTransfer.files)});
+addEventListener('drop',e=>{e.preventDefault();dc=0;drop.classList.remove('on');if(!pickerWait.open&&!closing&&e.dataTransfer.files.length)openFiles(e.dataTransfer.files)});
 addEventListener('keydown',e=>{const k=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
   if(pickerWait.open){if(k||e.key==='Escape')e.preventDefault();return}
+  if(k&&key==='w'&&!e.altKey&&!e.shiftKey){e.preventDefault();if(!e.repeat)requestViewerClose();return}
+  if(saveConfirm.open){if(k)e.preventDefault();return}
   if(settingsDialog.open||shortcutsDialog.open||aboutDialog.open){
     if(k&&key==='s')e.preventDefault();
     return;
@@ -789,11 +898,13 @@ addEventListener('keydown',e=>{const k=e.ctrlKey||e.metaKey,key=e.key.toLowerCas
     return;
   }
   if(k&&key==='o'){e.preventDefault();pickOpen()}
-  if(k&&key==='s'){e.preventDefault();saveDoc()}
+  if(k&&key==='s'&&!e.altKey){
+    e.preventDefault();
+    if(!e.repeat)saveDoc({chooseDestination:e.shiftKey});
+  }
   if(k&&key==='n'){e.preventDefault();if(!e.repeat)newWindow()}
-  if(k&&key==='w'){e.preventDefault();window.close()}
   if(k&&e.key==='\\'){e.preventDefault();const ms=['edit','split','preview'];setMode(ms[(ms.indexOf(mode)+1)%ms.length])}});
-addEventListener('beforeunload',e=>{persistScratch();if(cur()?.dirty||cur()?.saving){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(allowClose)return;persistScratch();if(cur()?.dirty||cur()?.saving){e.preventDefault();e.returnValue=''}});
 addEventListener('storage',refreshRecoveryMenu);
 
 // Regular windows share a live connection so each can still load and save files.
@@ -807,7 +918,7 @@ function handleLiveMessage(m){
   }
   if(m.type==='quit'){
     if(cur()?.dirty||cur()?.saving){toast(t('saveBeforeQuit'));return}
-    window.close();return;
+    finishViewerClose();return;
   }
   const d=cur();
   if(m.type==='document-focus'&&samePath(d?.path||openPath,m.path)){
@@ -885,6 +996,7 @@ function applyPreferences(next){
       view.scrollTop=scrollTop;
       if(cur().diskChanged)renderBanner();
     }
+    syncToc();
   }
   $('#language').value=next.language;
   $('#theme').value=next.theme;
@@ -965,6 +1077,7 @@ for(const control of shortcutControls){
 }
 settingsDialog.addEventListener('close',stopShortcutRecording);
 async function boot(){
+  await importLegacyViewerStorage();
   migrateScratch();
   refreshRecoveryMenu();
   setFs(fontSize);
@@ -982,7 +1095,7 @@ async function boot(){
       pendingAnchor=d.intent?.anchor||pendingAnchor;
       jumpToAnchor(pendingAnchor);
     }else{
-      if(!await claimDraft()){window.close();return}
+      if(!await claimDraft()){finishViewerClose();return}
       let draft=null;
       try{draft=JSON.parse(localStorage.getItem(DRAFT+draftID)||'null')}catch(e){}
       if(draft){
@@ -1000,7 +1113,7 @@ async function boot(){
     }
   }catch(e){
     if(!cur()){
-      if(openPath&&!await claimDraft()){window.close();return}
+      if(openPath&&!await claimDraft()){finishViewerClose();return}
       setDocument({name:'',text:''});
       history.replaceState(null,'','?'+qs({draftID}));
     }
