@@ -14,7 +14,7 @@ Quick MD preview is a free Markdown viewer and editor for Windows 11. It stays i
 - Choose a dark, light, or system theme, a startup view, and English, Japanese, or your Windows display language. The defaults are the dark theme and Preview. The app reads and writes UTF-8, CP932, and UTF-16.
 - Press `Ctrl+S` to save the current file, or choose **File → Save As** to select a destination. The **Help** menu lists shortcuts, the version, and the Store link.
 
-The development version opens files selected with `Space` in regular app windows. You can switch to Edit or Split in the same window.
+Starting with version 1.0.8.0, `Space` opens the selected file in a regular app window. You can switch to Edit or Split in the same window.
 
 ## Build from source
 
@@ -51,7 +51,7 @@ Markdown を表示・編集する Windows 11 アプリです。起動すると�
 
 Markdown ファイルは1ファイルにつき1ウィンドウで開きます。同じファイルを開き直すと既存のウィンドウが前面に戻ります。Ctrl+N で新規ウィンドウを開き、未保存の変更はタイトルの ● で確認できます。
 
-ツールバーの「目次」で左の目次を開閉できます。ウィンドウを開いたときは閉じています。編集とプレビューの切り替えは初期設定で Ctrl+Shift+V です。デスクトップやエクスプローラーで選択したファイルのプレビューは初期設定で Space です。このリポジトリの開発版では、Space で通常ウィンドウがプレビュー表示で開き、同じウィンドウ内で編集や分割に切り替えられます。割り当ては「ファイル」→「設定」で変更できます。
+ツールバーの「目次」で左の目次を開閉できます。ウィンドウを開いたときは閉じています。編集とプレビューの切り替えは初期設定で Ctrl+Shift+V です。デスクトップやエクスプローラーで選択したファイルのプレビューは初期設定で Space です。1.0.8.0 からは Space で通常ウィンドウがプレビュー表示で開き、同じウィンドウ内で編集や分割に切り替えられます。割り当ては「ファイル」→「設定」で変更できます。
 
 「ファイル」の「上書き保存」または Ctrl+S で、既存のファイルをダイアログなしで保存します。新規文書の保存先は「名前を付けて保存」で選びます。「ヘルプ」からショートカット一覧と、バージョンや Microsoft Store のリンクを確認できます。
 
@@ -64,7 +64,7 @@ Windows 11 では Microsoft Store からインストールできます。 [Quick
 3. **ソースを編集・ビルドする**場合は、Go 1.24.7 以上を用意して、[ビルドコマンド](#build-from-source)を実行します。
 4. **公開済みのアプリを更新する**場合は、[次回更新の手順](mdview-source/mdview/store/UPDATE.md)を使います。
 
-Store向けは Windows x64 でビルドします。Windows 固有機能は Store 署名済みの版で確認しました。表示や保存の開発確認には、Linux・WSL でソースのディレクトリから `go run .` を実行し、出力されたローカル URL をブラウザーで開けます。 [1.0.7.0 の実機確認結果](mdview-source/mdview/store/README.md#1070-の実機確認結果)
+Store向けは Windows x64 でビルドします。Windows 固有機能は Store 署名済みの版で確認しました。表示や保存の開発確認には、Linux・WSL でソースのディレクトリから `go run .` を実行し、出力されたローカル URL をブラウザーで開けます。 [1.0.8.0 の実機確認結果](mdview-source/mdview/store/README.md#1080-の実機確認結果)
 
 ### 主なファイル
 

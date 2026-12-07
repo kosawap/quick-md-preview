@@ -37,7 +37,7 @@ PowerShell で `claude` が見つからず `$env:USERPROFILE\.local\bin\claude.e
 1. [製品概要](https://partner.microsoft.com/ja-jp/dashboard/products/9NC0W91KM5KJ/overview) の「製品のリリース」から更新を開始します。途中の下書きがあれば開きます。認定中はその申請の結果を確認します。
 2. アプリを更新した場合は「パッケージ」で新しい MSIX を添付し、Windows Desktop 対象で `Validated` と表示されることを確認して保存します。掲載文や画像だけの更新は、既存パッケージで提出できます。
 3. 表示名を変更する場合は、Store 登録情報の「製品名」で予約済みの新しい名前を選びます。表示や機能が変わった場合は、掲載文・スクリーンショット・審査用テスト手順を更新します。データの取り扱いが変わった場合は [公開用 HTML](privacy-policy.html) と公開ページにも反映します。年齢区分や制限付き機能の用途が変わった場合は、それぞれの申告内容を更新します。
-4. 「価格と提供の状況」で、対象者、市場、価格、検索表示を確認します。`1.0.7.0` は **Public audience**、既存の240市場、無料、検索表示あり、認定後の自動公開です。Microsoft Store では、一般公開で提出した製品を後続の提出で本人限定に戻せません。 [公開範囲の設定](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/visibility-options)
+4. 「価格と提供の状況」で、対象者、市場、価格、検索表示を確認します。`1.0.8.0` は **Public audience**、既存の240市場、無料、検索表示ありで公開しました。Microsoft Store では、一般公開で提出した製品を後続の提出で本人限定に戻せません。 [公開範囲の設定](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/visibility-options)
 5. 日本語と英語（米国）の掲載が両方とも「完了」で、登録済みのプライバシーポリシー URL が維持されていることを確認します。「送信して認定を受ける」を押し、製品概要で「認定中」を確認します。 [1.0.7.0 の公開内容](README.md#1070-の公開内容)
 
 ### 送信ボタンが有効にならない場合
@@ -82,5 +82,5 @@ Quick MD preview now supports English and Japanese. It uses Japanese when Window
 
    Partner Center が公開済みでも、この PC の Store に更新が届くまで時間がかかる場合があります。製品ページに「再試行」が表示されたら対象アプリを再試行し、実機テストの前に上のコマンドで対象バージョンと `SignatureKind` が `Store` であることを確認します。
 
-2. 更新した機能に加え、既存の設定が残っていることと、[Windows実機の確認項目](README.md#windows実機の確認)を確認します。実機で不具合が出た場合に備えて、ソースのコミット、パッケージのバージョンと SHA-256、審査結果、Windows のビルド番号とテスト結果を控えます。
+2. 更新した機能に加え、既存の設定が残っていることと、[Windows実機の確認項目](README.md#windows実機の確認)を確認します。実機で不具合が出た場合に備えて、ソースのコミット、パッケージのバージョンと SHA-256、審査結果、Windows のビルド番号とテスト結果を控えます。 [1.0.8.0 の実機確認結果](README.md#1080-の実機確認結果)
 3. 審査で差し戻されたらレポートの指摘を修正し、新しいバージョンのパッケージを提出します。配布済みの不具合で以前のコードに戻す場合も、そのコードをより大きいパッケージバージョンで作り直して提出します。[審査エラーの対処](https://learn.microsoft.com/windows/apps/publish/fix-submission-failures)
