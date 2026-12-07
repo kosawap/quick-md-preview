@@ -23,8 +23,8 @@
    TYPE Noto Sans JP for text, JetBrains Mono for source and code
    LAYOUT bar on top; TOC | source | preview on laptop; one pane with a switch on phone */
 :root{color-scheme:dark;--bg:#111214;--panel:#17181b;--raise:#1e2024;--line:#2a2c31;--ink:#e7e4df;--soft:#a5a29c;--dim:#76746f;--blue:#7cb8ff;--coral:#ff7a66;--code:#1a1c20;--sel:#2b4466}
-:root{--hover:#24262b;--edge:#3d4047;--pressed:#2c2f35;--heading:#f4f1ec;--source:#d6d3cc;--inline:#f0c9a8;--code-text:#d8d5ce;--stripe:#ffffff05;--warn-bg:#3a2420;--warn-edge:#5a3129;--info-bg:#1d2a3a;--info-edge:#2b4466;--btn-ink:#0b1422;--btn-hover:#9cc9ff;--keyword:#ff8f7d;--string:#a8d991;--number:#f2c27a;--function:#86c1ff;--attribute:#c5a3ff;--type:#7fd6c8}
-:root[data-theme=light]{color-scheme:light;--bg:#fffdf9;--panel:#f7f5f0;--raise:#efede7;--line:#dad7cd;--ink:#292822;--soft:#555149;--dim:#666057;--blue:#1956a0;--coral:#a5392a;--code:#f1efe9;--sel:#cce0fc;--hover:#eae7df;--edge:#bfb9ac;--pressed:#e1ded5;--heading:#201e19;--source:#302d25;--inline:#743c0e;--code-text:#34302a;--stripe:#4d3d1808;--warn-bg:#fff0e9;--warn-edge:#dfb5a8;--info-bg:#edf4ff;--info-edge:#aec8e9;--btn-ink:#fff;--btn-hover:#164b89;--keyword:#a62e22;--string:#286025;--number:#855210;--function:#1d5591;--attribute:#633889;--type:#14645d}
+:root{--hover:#24262b;--edge:#3d4047;--pressed:#2c2f35;--heading:#f4f1ec;--source:#d6d3cc;--inline:#f0c9a8;--code-text:#d8d5ce;--stripe:#ffffff05;--warn-bg:#3a2420;--warn-edge:#5a3129;--info-bg:#1d2a3a;--info-edge:#2b4466;--keyword:#ff8f7d;--string:#a8d991;--number:#f2c27a;--function:#86c1ff;--attribute:#c5a3ff;--type:#7fd6c8}
+:root[data-theme=light]{color-scheme:light;--bg:#fffdf9;--panel:#f7f5f0;--raise:#efede7;--line:#dad7cd;--ink:#292822;--soft:#555149;--dim:#666057;--blue:#1956a0;--coral:#a5392a;--code:#f1efe9;--sel:#cce0fc;--hover:#eae7df;--edge:#bfb9ac;--pressed:#e1ded5;--heading:#201e19;--source:#302d25;--inline:#743c0e;--code-text:#34302a;--stripe:#4d3d1808;--warn-bg:#fff0e9;--warn-edge:#dfb5a8;--info-bg:#edf4ff;--info-edge:#aec8e9;--keyword:#a62e22;--string:#286025;--number:#855210;--function:#1d5591;--attribute:#633889;--type:#14645d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.6 "Yu Gothic UI","Meiryo UI","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
@@ -54,8 +54,6 @@ button,select{font:inherit;color:inherit}
 .btn[aria-expanded=true]{background:var(--pressed);border-color:var(--edge)}
 .btn:disabled{opacity:.5;cursor:default}
 .btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-.btn.pri{background:var(--blue);color:var(--btn-ink);border-color:var(--blue);font-weight:600}
-.btn.pri:hover{background:var(--btn-hover)}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--raise)}
 .seg button{height:34px;padding:0 12px;border:0;background:none;cursor:pointer;font-size:13.5px;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--pressed);color:var(--ink)}
@@ -208,7 +206,7 @@ textarea{flex:1;width:100%;resize:none;border:0;outline:0;background:var(--bg);c
 </nav>
 <header class="bar">
   <div class="brand"><img src="/favicon.png" width="22" height="22" alt="">__APP_NAME__</div>
-  <button class="btn pri" id="open" title="ファイルを開く (Ctrl+O)" data-title="openTitle"><span data-text="open">開く</span></button>
+  <button class="btn" id="open" title="ファイルを開く (Ctrl+O)" data-title="openTitle"><span data-text="open">開く</span></button>
   <button class="btn" id="save" title="保存先を選んで保存（Ctrl+S で上書き保存）" data-title="saveTitle"><span data-text="save">保存</span></button>
   <input type="file" id="file" accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain,image/*" multiple hidden>
   <div class="seg" role="group" aria-label="表示モード" data-aria-label="viewMode">
