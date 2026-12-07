@@ -1,0 +1,41 @@
+# Quick MD preview
+
+Markdown を表示・編集する Windows 11 アプリです。起動すると通知領域に常駐します。「設定」でスペースキー連携をオンにすると、デスクトップやエクスプローラーで選んだ Markdown をプレビューできます。通知領域のアイコンから設定を開いたり、常駐を終了したりできます。
+
+初回はダークテーマとプレビュー表示で開きます。「設定」からテーマ、表示言語（日本語・英語・システム連動）、起動時やファイルを開いたときの表示モードを選べます。UTF-8、CP932、UTF-16の読み書きに対応しています。
+
+Markdown ファイルは1ファイルにつき1ウィンドウで開きます。同じファイルを開き直すと既存のウィンドウが前面に戻ります。Ctrl+N で新規ウィンドウを開き、未保存の変更はタイトルの ● で確認できます。
+
+ツールバーの「目次」で左の目次を開閉できます。ウィンドウを開いたときは閉じています。編集とプレビューの切り替えは初期設定で Ctrl+Shift+V です。デスクトップやエクスプローラーで選択したファイルのクイックプレビューは初期設定で Space です。クイックプレビューの「編集」または「分割」で、対応するモードの通常ウィンドウを開けます。割り当ては「ファイル」→「設定」で変更できます。
+
+「ファイル」の「上書き保存」または Ctrl+S で、既存のファイルをダイアログなしで保存します。新規文書の保存先は「名前を付けて保存」で選びます。「ヘルプ」からショートカット一覧と、バージョンや Microsoft Store のリンクを確認できます。
+
+## インストールとビルド
+
+Windows 11 では Microsoft Store からインストールできます。 [Quick MD preview を入手](https://apps.microsoft.com/detail/9NC0W91KM5KJ)
+
+1. GitHub の `kosawap/quick-md-preview` をクローンし、`main` の最新コミットを取得します。
+2. **審査の確認・Store版のインストール・次の提出**は、[Store版の引き継ぎ手順](mdview-source/mdview/store/README.md)から始めます。最新の審査結果は [Partner Center の製品概要](https://partner.microsoft.com/ja-jp/dashboard/products/9NC0W91KM5KJ/overview)で確認できます。
+3. **ソースを編集・ビルドする**場合は、Go 1.24.7 以上を用意して、下のコマンドを実行します。
+4. **公開済みのアプリを更新する**場合は、[次回更新の手順](mdview-source/mdview/store/UPDATE.md)を使います。
+
+```powershell
+git clone https://github.com/kosawap/quick-md-preview.git
+Set-Location .\quick-md-preview\mdview-source\mdview
+go version
+go build -trimpath -ldflags '-s -w -H windowsgui' -o "$env:TEMP\MDDarkPreview.exe" .
+```
+
+Store向けは Windows x64 でビルドします。Windows 固有機能は Store 署名済みの版で確認しました。表示や保存の開発確認には、Linux・WSL でソースのディレクトリから `go run .` を実行し、出力されたローカル URL をブラウザーで開けます。 [1.0.7.0 の実機確認結果](mdview-source/mdview/store/README.md#1070-の実機確認結果)
+
+## 主なファイル
+
+| ファイル | 内容 |
+| --- | --- |
+| [main.go](mdview-source/mdview/main.go) | ローカルサーバー、ファイル読み書き、自動再読み込み |
+| [web/index.html](mdview-source/mdview/web/index.html) | Markdownの編集・プレビュー画面と設定 |
+| [platform_windows.go](mdview-source/mdview/platform_windows.go) | ブラウザー起動、関連付け、Windows の文字コード処理 |
+| [picker_windows.go](mdview-source/mdview/picker_windows.go)・[save.go](mdview-source/mdview/save.go) | Windows のファイル選択画面と保存処理 |
+| [space_windows.go](mdview-source/mdview/space_windows.go)・[shellsel_windows.go](mdview-source/mdview/shellsel_windows.go) | スペースキー連携とデスクトップ・エクスプローラーのファイル選択 |
+| [tray_windows.go](mdview-source/mdview/tray_windows.go)・[state.go](mdview-source/mdview/state.go) | 通知領域の常駐と設定の保存 |
+| [store/](mdview-source/mdview/store/) | MSIX の作成スクリプト、掲載文、スクリーンショット、プライバシーポリシー |
