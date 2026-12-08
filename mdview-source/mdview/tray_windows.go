@@ -63,7 +63,7 @@ var (
 	pMonitorByRect = user32.NewProc("MonitorFromRect")
 	pMonitorInfo   = user32.NewProc("GetMonitorInfoW")
 	pSetThreadDPI  = user32.NewProc("SetThreadDpiAwarenessContext")
-	pMoveTrayOwner = user32.NewProc("SetWindowPos")
+	pSetWindowPos  = user32.NewProc("SetWindowPos")
 	pGetTrayDPI    = user32.NewProc("GetDpiForWindow")
 
 	trayWindow     atomic.Uintptr
@@ -128,16 +128,21 @@ func claimResident() (func(), error) {
 	return func() { pCloseHandle.Call(handle) }, nil
 }
 
-func runTray(background bool, files []string) error {
-	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
-
+func usePerMonitorDPI() func() {
 	if pSetThreadDPI.Find() == nil {
 		const perMonitorAwareV2 = ^uintptr(3) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
 		if previous, _, _ := pSetThreadDPI.Call(perMonitorAwareV2); previous != 0 {
-			defer pSetThreadDPI.Call(previous)
+			return func() { pSetThreadDPI.Call(previous) }
 		}
 	}
+	return func() {}
+}
+
+func runTray(background bool, files []string) error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	restoreDPI := usePerMonitorDPI()
+	defer restoreDPI()
 
 	instance, _, _ := pGetModule.Call(0)
 	icon, _, _ := pLoadImage.Call(instance, 1, 1, 0, 0, 0x8040) // IMAGE_ICON, LR_SHARED | LR_DEFAULTSIZE
@@ -316,7 +321,7 @@ func showTrayMenu(window uintptr, mouse bool) {
 	placement := placeTrayPopup(anchor, monitor.work, normalGap)
 	if monitor.work.left < monitor.work.right && monitor.work.top < monitor.work.bottom {
 		// Keep the hidden owner inside this work area even if Windows enforces a minimum size.
-		moved, _, _ := pMoveTrayOwner.Call(window, 0, uintptr(monitor.work.left), uintptr(monitor.work.top),
+		moved, _, _ := pSetWindowPos.Call(window, 0, uintptr(monitor.work.left), uintptr(monitor.work.top),
 			1, 1, swpNoZOrder|swpNoActivate)
 		if moved != 0 && pGetTrayDPI.Find() == nil {
 			if current, _, _ := pGetTrayDPI.Call(window); current != 0 {

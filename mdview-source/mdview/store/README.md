@@ -4,7 +4,22 @@
 
 ## 現在の引き継ぎ地点
 
-**2026-12-07（日本時間）時点の最新の一般公開版は Quick MD preview `1.0.8.0`（Windows x64、提出番号 9）です。** 既存の製品に、無料・検索表示ありで全240市場向けの更新として公開しました。次回は同じ製品の「更新の開始」から進めます。 [次回更新の手順](UPDATE.md) · [Microsoft Store](https://apps.microsoft.com/detail/9NC0W91KM5KJ) · [Partner Center の製品概要](https://partner.microsoft.com/ja-jp/dashboard/products/9NC0W91KM5KJ/overview)
+**2026-12-08（日本時間）時点の最新の一般公開版は Quick MD preview `1.0.10.0`（Windows x64、提出番号 11）です。** 既存の製品に、無料・検索表示ありで全240市場向けの更新として公開しました。次回は同じ製品の「更新の開始」から進めます。 [次回更新の手順](UPDATE.md) · [Microsoft Store](https://apps.microsoft.com/detail/9NC0W91KM5KJ) · [Partner Center の製品概要](https://partner.microsoft.com/ja-jp/dashboard/products/9NC0W91KM5KJ/overview)
+
+### 1.0.10.0 の修正と公開
+
+- `1.0.9.0` で、ウィンドウのタイトルが更新されても、埋め込み WebView2 の表示領域が白いままになる症状を実機で再現しました。アプリ内の Go サーバーは HTTP 200 を返しており、同じページをブラウザーで開くと画面と Markdown 本文が表示されました。
+- `1.0.10.0` では、ウィンドウ作成前にモニターごとの DPI を有効にし、WebView2 が表示倍率の変更に追従するようにしました。起動時、最小化・復帰時、DPI が変わったときに、表示状態や描画領域を更新します。ナビゲーションと WebView2 プロセスの失敗もログに記録します。DPI 対応と表示処理を同時に変更したため、白画面を直接引き起こした処理の切り分けは未実施です。 [Windows の表示処理](../viewer_windows.go)
+- ビルドは `43afeee04aad1cb0311e70356af5060134790409` に、この記録と同じコミットに含まれる Windows の修正を適用した状態から作成しました。Go `1.27.4`（`windows/amd64`）で再ビルドした実行ファイルは、提出した MSIX 内の実行ファイルと SHA-256 が一致しました。アップロードした `QuickMDPreview-1.0.10.0-x64.msix` の SHA-256 は `87A0CF53425FB0D55EB7C5418145CFB16BAB2C1304F7263823CFEA88FC4B1FD6` です。
+- `Quick MD preview Personal QA` フライト（提出 ID `1152921505702627168`）で、`MD Dark Preview - Owner` の1アカウントに先行配布しました。実機確認後、同じパッケージを通常の申請にコピーしました。一般公開の提出番号は `11`、提出 ID は `1152921505702631048` です。製品概要で申請 11 が公開中であり、その配布パッケージが `1.0.10.0`（x64）であることを確認しました。 [本人限定フライト](https://partner.microsoft.com/ja-jp/dashboard/products/9NC0W91KM5KJ/submissions/1152921505702627168/certificationstatus) · [一般公開版のパッケージ](https://partner.microsoft.com/ja-jp/dashboard/products/9NC0W91KM5KJ/submissions/1152921505702631048/packages)
+
+### 1.0.10.0 の実機確認結果
+
+2026-12-08（日本時間）に Windows 11 Home ビルド `26300.10075` で確認しました。本人限定フライトから Store の更新を適用し、一般公開後にも `Get-AppxPackage` で `Version = 1.0.10.0`、`Architecture = X64`、`SignatureKind = Store`、`Status = Ok` を確認しました。
+
+- **通常起動** — アプリが動いていない状態から起動し、メニュー、ツールバー、「ファイルを開く」ボタンが表示されました。白画面は再現しませんでした。
+- **Markdown の表示** — 「ファイルを開く」で Windows のファイル選択画面を開き、確認用の `Release-check.md` を選ぶと、見出しと日英の本文がプレビューに表示されました。
+- **表示切り替え** — プレビュー、編集、分割、プレビューの順に切り替え、同じウィンドウで原文とプレビューが表示されることを確認しました。
 
 ### 1.0.8.0 の公開内容
 

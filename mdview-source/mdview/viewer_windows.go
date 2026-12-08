@@ -23,12 +23,14 @@ import (
 
 const (
 	wmViewerClose            = 0x8001 // WM_APP + 1, on the viewer thread
-	navCompletedGetIsSuccess = 3      // ICoreWebView2NavigationCompletedEventArgs::get_IsSuccess
+	wmDPIChanged             = 0x02e0
+	navCompletedGetIsSuccess = 3 // ICoreWebView2NavigationCompletedEventArgs::get_IsSuccess
 )
 
 var (
 	viewerProcCallback = syscall.NewCallback(viewerProc)
 	pSetWindowText     = user32.NewProc("SetWindowTextW")
+	pSetProcessDPI     = user32.NewProc("SetProcessDpiAwarenessContext")
 	viewerBrowser      *edge.Chromium // one native window per viewer process
 	viewerReady        bool
 	viewerClassName    = sync.OnceValue(func() string {
@@ -75,6 +77,13 @@ func runViewer(rawURL string) error {
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
+	// WebView2 uses raw-pixel bounds. Initialize the host window at its monitor's DPI.
+	if pSetProcessDPI.Find() == nil {
+		const perMonitorAwareV2 = ^uintptr(3)
+		pSetProcessDPI.Call(perMonitorAwareV2)
+	}
+	restoreDPI := usePerMonitorDPI()
+	defer restoreDPI()
 	status, _, _ := pCoInit.Call(0, 2) // COINIT_APARTMENTTHREADED
 	if err := checkDialogResult(status, "WebView2 COM initialization"); err != nil {
 		return err
@@ -129,6 +138,7 @@ func runViewer(rawURL string) error {
 		status, _, _ := syscall.SyscallN(vtable[navCompletedGetIsSuccess], uintptr(unsafe.Pointer(args)), uintptr(unsafe.Pointer(&success)))
 		if int32(status) >= 0 && success == 0 {
 			viewerReady = false
+			logf("WebView2 navigation failed")
 			return
 		}
 		if source, err := sender.GetSource(); err == nil && !isViewerPage(source) {
@@ -137,7 +147,12 @@ func runViewer(rawURL string) error {
 	}
 	viewerBrowser.ProcessFailedCallback = func(_ *edge.ICoreWebView2, args *edge.ICoreWebView2ProcessFailedEventArgs) {
 		kind, err := args.GetProcessFailedKind()
-		if err == nil && (kind == edge.COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED || kind == edge.COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED) {
+		if err != nil {
+			logf("WebView2 process failure: %v", err)
+			return
+		}
+		logf("WebView2 process failure kind=%d", kind)
+		if kind == edge.COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED || kind == edge.COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
 			viewerReady = false
 		}
 	}
@@ -164,6 +179,14 @@ func runViewer(rawURL string) error {
 	if !viewerBrowser.Embed(window) || viewerBrowser.GetController() == nil {
 		return errors.New("WebView2 controller initialization failed")
 	}
+	if controller3 := viewerBrowser.GetController().GetICoreWebView2Controller3(); controller3 != nil {
+		// The binding disables DPI tracking by default. This host uses Windows' scale.
+		err := controller3.PutShouldDetectMonitorScaleChanges(true)
+		release(uintptr(unsafe.Pointer(controller3)))
+		if err != nil {
+			logf("WebView2 could not enable monitor DPI tracking: %v", err)
+		}
+	}
 	settings, err := viewerBrowser.GetSettings()
 	if err != nil {
 		return err
@@ -175,9 +198,12 @@ func runViewer(rawURL string) error {
 	if err := settings.PutAreDevToolsEnabled(false); err != nil {
 		return err
 	}
+	pShowWindow.Call(window, 5) // SW_SHOW
+	if err := viewerBrowser.Show(); err != nil {
+		return err
+	}
 	viewerBrowser.Resize()
 	viewerBrowser.Navigate(target.String())
-	pShowWindow.Call(window, 5) // SW_SHOW
 	bringToFront(window)
 	var message msg
 	for {
@@ -209,9 +235,23 @@ else window.chrome?.webview?.postMessage('{"action":"close"}');`)
 		pPostQuit.Call(0)
 		return 0
 	case 0x0005: // WM_SIZE
-		if viewerBrowser != nil && viewerBrowser.GetController() != nil && wParam != 1 { // SIZE_MINIMIZED
+		if viewerBrowser != nil && viewerBrowser.GetController() != nil {
+			if wParam == 1 { // SIZE_MINIMIZED
+				_ = viewerBrowser.Hide()
+			} else {
+				_ = viewerBrowser.Show()
+				viewerBrowser.Resize()
+			}
+		}
+	case wmDPIChanged:
+		bounds := (*trayRect)(unsafe.Pointer(lParam)) // suggested physical bounds from Windows
+		pSetWindowPos.Call(window, 0, uintptr(bounds.left), uintptr(bounds.top),
+			uintptr(bounds.right-bounds.left), uintptr(bounds.bottom-bounds.top), swpNoZOrder|swpNoActivate)
+		if viewerBrowser != nil && viewerBrowser.GetController() != nil {
+			_ = viewerBrowser.NotifyParentWindowPositionChanged()
 			viewerBrowser.Resize()
 		}
+		return 0
 	case 0x0003: // WM_MOVE
 		if viewerBrowser != nil && viewerBrowser.GetController() != nil {
 			_ = viewerBrowser.NotifyParentWindowPositionChanged()
